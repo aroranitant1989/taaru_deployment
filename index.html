@@ -2103,12 +2103,12 @@
 
       <!-- CTA -->
       <div class="hidden xl:block">
-        <a href="#contact-top" class="btn-primary text-xs" data-testid="nav-cta-button">Book a Call</a>
+        <a href="#contact-top" class="btn-primary text-xs" data-testid="nav-cta-button" data-book-call>Book a Call</a>
       </div>
 
       <!-- Mobile: Book a Call + Hamburger -->
       <div class="xl:hidden flex items-center gap-3">
-        <a href="#contact-top" class="btn-primary text-[10px] px-4 py-2" data-testid="mobile-nav-book-call">Book a Call</a>
+        <a href="#contact-top" class="btn-primary text-[10px] px-4 py-2" data-testid="mobile-nav-book-call" data-book-call>Book a Call</a>
 
         <button id="hamburger-btn" class="w-9 h-9 flex flex-col items-center justify-center gap-1.5" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false" type="button" data-testid="hamburger-button">
           <span class="w-5 h-px transition-all duration-200" style="background:var(--accent)"></span>
@@ -2129,7 +2129,7 @@
         <a href="#brief-to-boardroom-top" class="nav-link mobile-nav-link text-sm" data-testid="mobile-nav-engagement">How We Work</a>
         <a href="#markets-top" class="nav-link mobile-nav-link text-sm" data-testid="mobile-nav-global">Markets</a>
         <a href="#contact-top" class="nav-link mobile-nav-link text-sm" data-testid="mobile-nav-contact">Contact</a>
-        <a href="#contact-top" class="btn-primary text-center mt-2 text-xs" data-testid="mobile-nav-cta">Book a Call</a>
+        <a href="#contact-top" class="btn-primary text-center mt-2 text-xs" data-testid="mobile-nav-cta" data-book-call>Book a Call</a>
       </div>
     </div>
   </nav>
@@ -2165,7 +2165,7 @@
 
         <!-- CTAs -->
         <div class="flex flex-wrap gap-4 reveal reveal-delay-3 visible">
-          <a href="#contact-top" class="btn-primary" data-testid="hero-cta-primary">Book a 30-Min Call</a>
+          <a href="#contact-top" class="btn-primary" data-testid="hero-cta-primary" data-book-call>Book a 30-Min Call</a>
           <a href="#workflow-top" class="btn-secondary" data-testid="hero-cta-secondary">Explore Services</a>
         </div>
       </div>
@@ -3175,7 +3175,7 @@
         Begin with a 30-minute introductory conversation: a focused discussion about your research priorities and where TAARU fits in your pipeline.
       </p>
       <div class="flex flex-wrap justify-center gap-4 reveal reveal-delay-3 visible">
-        <a href="#contact-top" class="btn-primary" data-testid="cta-book-call">Book a 30-Min Call</a>
+        <a href="#contact-top" class="btn-primary" data-testid="cta-book-call" data-book-call>Book a 30-Min Call</a>
         <a href="#workflow-top" class="btn-secondary" data-testid="cta-view-services">View Services</a>
       </div>
     </div>
@@ -3204,6 +3204,16 @@
         <!-- Left: Contact Info -->
         <div class="lg:col-span-2 reveal reveal-delay-1 visible">
           <div class="space-y-8">
+            <div class="flex items-start gap-5">
+              <div class="w-10 h-10 contact-icon-box flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="fas fa-calendar-check text-gold text-sm"></i>
+              </div>
+              <div>
+                <p class="text-white/30 text-xs uppercase tracking-widest font-sans mb-1">Schedule a Call</p>
+                <p class="text-white font-sans font-medium text-sm mb-4">Pick a 30-minute slot that suits you</p>
+                <a href="#contact-top" class="btn-primary text-xs" data-testid="contact-book-call" data-book-call>See Available Times</a>
+              </div>
+            </div>
             <div class="flex items-start gap-5">
               <div class="w-10 h-10 contact-icon-box flex items-center justify-center flex-shrink-0 mt-0.5">
                 <i class="fas fa-map-marker-alt text-gold text-sm"></i>
@@ -3358,7 +3368,7 @@
           <p class="text-white/35 text-xs leading-relaxed mb-6 max-w-xs font-sans">
             Founder-led research and advisory for private equity firms, family offices, venture capital investors and boutique investment banks. Precision. Insight. Edge.
           </p>
-          <a href="#contact-top" class="btn-primary text-xs" data-testid="footer-cta">Book a 30-Min Call</a>
+          <a href="#contact-top" class="btn-primary text-xs" data-testid="footer-cta" data-book-call>Book a 30-Min Call</a>
         </div>
 
         <!-- Services -->
@@ -3524,6 +3534,8 @@
       // Close mobile menu on any mobile nav link tap
       document.querySelectorAll('.mobile-nav-link, [data-testid="mobile-nav-cta"]').forEach((link) => {
         link.addEventListener('click', () => setMobileMenuOpen(false));
+        // Booking links use the normal click so the Calendly popup can open
+        if (link.hasAttribute('data-book-call')) return;
         link.addEventListener('touchend', (e) => {
           e.preventDefault();
           setMobileMenuOpen(false);
@@ -3834,5 +3846,56 @@
 
 })();
 </script>
+
+  <!-- ==================== CALENDLY BOOKING ==================== -->
+  <script>
+  (function() {
+    // To change the booking page, edit this one link.
+    const CALENDLY_URL = 'https://calendly.com/taaruinsights-info/30min';
+    const ASSETS = 'https://assets.calendly.com/assets/external/';
+    let widgetReady = null;
+
+    function loadAsset(tag, attrs) {
+      return new Promise((resolve, reject) => {
+        const el = document.createElement(tag);
+        el.onload = resolve;
+        el.onerror = reject;
+        Object.assign(el, attrs);
+        document.head.appendChild(el);
+      });
+    }
+
+    // Calendly is fetched only after a visitor clicks to book, so an ordinary
+    // page view contacts no booking service and sets no Calendly cookies.
+    function loadWidget() {
+      if (!widgetReady) {
+        widgetReady = Promise.race([
+          Promise.all([
+            loadAsset('link', { rel: 'stylesheet', href: ASSETS + 'widget.css' }),
+            loadAsset('script', { src: ASSETS + 'widget.js' })
+          ]),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Calendly timed out')), 8000))
+        ]);
+      }
+      return widgetReady;
+    }
+
+    let opening = false;
+    document.querySelectorAll('[data-book-call]').forEach((link) => {
+      link.href = CALENDLY_URL;
+      link.addEventListener('click', (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return; // allow open in new tab
+        e.preventDefault();
+        if (opening) return;
+        opening = true;
+        link.style.cursor = 'progress';
+        loadWidget()
+          .then(() => window.Calendly.initPopupWidget({ url: CALENDLY_URL }))
+          .catch(() => { window.location.href = CALENDLY_URL; }) // blocked or offline: use the full page
+          .finally(() => { opening = false; link.style.cursor = ''; });
+      });
+    });
+  })();
+  </script>
 
 </body></html>
